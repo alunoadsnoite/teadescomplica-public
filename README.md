@@ -13,6 +13,8 @@
 
 **Prepare-se do seu jeito.**
 
+> **Estado:** em revisão para inclusão no F-Droid ([MR !58944](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/58944)) — ainda não está no catálogo.
+
 Aplicativo Android para pessoas autistas que desejam se preparar para situações cotidianas, antecipar imprevistos e registrar estratégias pessoais. Funcionamento totalmente offline, sem conta, sem servidor, sem publicidade e com registros pessoais armazenados no aparelho.
 
 ## Objetivo
