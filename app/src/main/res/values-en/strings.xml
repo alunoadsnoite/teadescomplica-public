@@ -38,8 +38,6 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="settings_reduced_motion">Reduce motion</string>
-    <string name="settings_reduced_motion_summary">Reduces interface animations.</string>
     <string name="settings_privacy">Privacy and data</string>
     <string name="settings_privacy_summary">Your data stays on your device.</string>
     <string name="privacy_text">The app saves your records on your device, without an account or ads. If you export an encrypted backup, the destination you choose may sync the file.</string>

@@ -30,6 +30,7 @@ class ExperienceRecordViewModel(
 
     private var editingId: Long? = null
     private var loading: Job? = null
+    private var initialized = false
 
     init {
         loadStrategies()
@@ -41,6 +42,16 @@ class ExperienceRecordViewModel(
                 _uiState.value = _uiState.value.copy(availableStrategies = strategies)
             }
         }
+    }
+
+    /**
+     * Carrega o formulário uma única vez por tela. Girar a tela ou trocar para o tema escuro
+     * recria a composição; sem esta trava o carregamento roda de novo e apaga o rascunho.
+     */
+    fun loadOnce(experienceId: Long?) {
+        if (initialized) return
+        initialized = true
+        if (experienceId == null) startNewExperience() else loadExperience(experienceId)
     }
 
     fun loadExperience(id: Long) {

@@ -95,26 +95,6 @@ internal fun SettingsScreen(
             )
         }
 
-        var reducedMotion by
-            remember(uiState.reducedMotion) { mutableStateOf(uiState.reducedMotion) }
-        Checkbox(
-            checked = reducedMotion,
-            onCheckedChange = { checked ->
-                reducedMotion = checked
-                viewModel.setReducedMotion(checked)
-            },
-        )
-        Text(
-            text = stringResource(id = R.string.settings_reduced_motion),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(id = R.string.settings_reduced_motion_summary),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         Divider(modifier = Modifier.fillMaxWidth())
 
         Text(

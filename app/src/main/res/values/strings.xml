@@ -44,8 +44,6 @@
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
-    <string name="settings_reduced_motion">Reduzir animações</string>
-    <string name="settings_reduced_motion_summary">Desativa animações de interface.</string>
     <string name="settings_privacy">Privacidade e dados</string>
     <string name="settings_privacy_summary">Seus dados ficam apenas no seu dispositivo.</string>
     <string name="privacy_text">O app guarda seus registros no aparelho, sem conta ou anúncios. Se você exportar um backup criptografado, o local escolhido pode sincronizar o arquivo.</string>
