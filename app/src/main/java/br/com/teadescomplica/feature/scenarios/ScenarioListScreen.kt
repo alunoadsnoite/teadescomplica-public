@@ -328,9 +328,9 @@ private fun ScenarioForm(
     onDescriptionChange: (String) -> Unit,
     onObjectiveChange: (String) -> Unit,
 ) {
-    var title by remember(scenario) { mutableStateOf(scenario.title) }
-    var description by remember(scenario) { mutableStateOf(scenario.description) }
-    var objective by remember(scenario) { mutableStateOf(scenario.objective) }
+    var title by rememberSaveable(scenario) { mutableStateOf(scenario.title) }
+    var description by rememberSaveable(scenario) { mutableStateOf(scenario.description) }
+    var objective by rememberSaveable(scenario) { mutableStateOf(scenario.objective) }
 
     AlertDialog(
         onDismissRequest = onCancel,
