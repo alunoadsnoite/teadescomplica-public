@@ -37,9 +37,7 @@ fun ExperienceRecordScreen(
     val state by vm.uiState.collectAsState()
     val scenarios by
         DiModule.getScenarioRepository().getAllScenariosList().collectAsState(initial = emptyList())
-    LaunchedEffect(experienceId) {
-        if (experienceId == null) vm.startNewExperience() else vm.loadExperience(experienceId)
-    }
+    LaunchedEffect(experienceId) { vm.loadOnce(experienceId) }
     var date by
         remember(state.draft.occurredAt) { mutableStateOf(formatDate(state.draft.occurredAt)) }
     var invalidDate by remember { mutableStateOf(false) }
