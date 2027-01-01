@@ -1,0 +1,1 @@
+Typed text is no longer lost when the screen turns or the theme changes, and the Reduce motion option is gone from Settings.
