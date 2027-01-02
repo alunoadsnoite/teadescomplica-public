@@ -73,6 +73,23 @@ class ExperienceRecordViewModel(
             }
     }
 
+    /**
+     * Descarta o formulário atual depois de salvar ou cancelar. Sem isto, o ViewModel (que
+     * sobrevive à navegação) reabre o próximo "Registrar experiência" já preenchido e o
+     * salvamento sobrescreve o registro anterior. Não chamar na rotação/tema: é justamente
+     * a trava de [loadOnce] que protege o rascunho nesses casos.
+     */
+    fun resetForm(feedbackMessage: Int? = null) {
+        loading?.cancel()
+        initialized = false
+        editingId = null
+        _uiState.value =
+            ExperienceRecordUiState(
+                availableStrategies = _uiState.value.availableStrategies,
+                feedbackMessage = feedbackMessage,
+            )
+    }
+
     fun startNewExperience() {
         loading?.cancel()
         editingId = null
@@ -152,13 +169,8 @@ class ExperienceRecordViewModel(
                         draft,
                         _uiState.value.selectedStrategyIds,
                     )
-                editingId = id
-                _uiState.value =
-                    _uiState.value.copy(
-                        draft = draft.copy(id = id),
-                        isSaving = false,
-                        feedbackMessage = R.string.experience_saved,
-                    )
+                // Formulário encerrado: próximo registro abre em branco, sem sobrescrever este.
+                resetForm(feedbackMessage = R.string.experience_saved)
                 onSaved()
             } catch (e: CancellationException) {
                 throw e

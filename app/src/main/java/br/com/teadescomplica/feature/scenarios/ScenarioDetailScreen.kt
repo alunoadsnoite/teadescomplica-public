@@ -54,10 +54,14 @@ fun ScenarioDetailScreen(
         }
     val state by vm.uiState.collectAsState()
     LaunchedEffect(scenarioId) { vm.loadScenario(scenarioId) }
-    var preparation by remember { mutableStateOf(false) }
-    var situation by remember { mutableStateOf<PossibleSituation?>(null) }
-    var plan by remember { mutableStateOf<AlternativePlan?>(null) }
-    var phrase by remember { mutableStateOf<PersonalPhrase?>(null) }
+    // Diálogos em rememberSaveable (só IDs/flags): girar a tela ou trocar o tema não fecha
+    // o diálogo nem mistura o texto de um registro com o de outro. dialogSession muda a cada
+    // abertura, então um rascunho abandonado nunca reaparece ao editar outro registro.
+    var preparation by rememberSaveable { mutableStateOf(false) }
+    var situationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var planId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var phraseId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var dialogSession by rememberSaveable { mutableStateOf(0) }
     var delete by remember { mutableStateOf<(() -> Unit)?>(null) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Column(modifier.fillMaxSize()) {
@@ -88,7 +92,7 @@ fun ScenarioDetailScreen(
                             .filter { it.second.isNotBlank() }
                             .forEach { (label, value) -> Text("$label: $value") }
                     }
-                    TextButton(onClick = { preparation = true }) {
+                    TextButton(onClick = { dialogSession++; preparation = true }) {
                         Text(if (p == null) stringResource(R.string.button_add_preparation) else stringResource(R.string.ui_edit_preparation))
                     }
                 }
@@ -97,7 +101,8 @@ fun ScenarioDetailScreen(
                 Text(stringResource(R.string.possible_situations_title), style = MaterialTheme.typography.titleLarge)
                 TextButton(
                     onClick = {
-                        situation = PossibleSituation(scenarioId = scenarioId, description = "")
+                        dialogSession++
+                        situationId = 0L
                     }
                 ) {
                     Text(stringResource(R.string.ui_add_situation))
@@ -110,7 +115,7 @@ fun ScenarioDetailScreen(
                             Text(if (it == SituationLikelihood.POSSIBLE) stringResource(R.string.likelihood_possible) else stringResource(R.string.likelihood_uncertain))
                         }
                         Row {
-                            TextButton(onClick = { situation = s }) { Text(stringResource(R.string.ui_edit_situation)) }
+                            TextButton(onClick = { dialogSession++; situationId = s.id }) { Text(stringResource(R.string.ui_edit_situation)) }
                             TextButton(onClick = { delete = { vm.deleteSituation(s.id) } }) {
                                 Text(stringResource(R.string.ui_delete_situation))
                             }
@@ -122,8 +127,8 @@ fun ScenarioDetailScreen(
                 Text(stringResource(R.string.alternative_plans_title), style = MaterialTheme.typography.titleLarge)
                 TextButton(
                     onClick = {
-                        plan =
-                            AlternativePlan(scenarioId = scenarioId, title = "", description = "")
+                        dialogSession++
+                        planId = 0L
                     }
                 ) {
                     Text(stringResource(R.string.ui_add_alternative))
@@ -139,7 +144,7 @@ fun ScenarioDetailScreen(
                                 ?.let { Text(stringResource(R.string.ui_alternative_situation, it.description)) }
                         }
                         Row {
-                            TextButton(onClick = { plan = p }) { Text(stringResource(R.string.ui_edit_alternative)) }
+                            TextButton(onClick = { dialogSession++; planId = p.id }) { Text(stringResource(R.string.ui_edit_alternative)) }
                             TextButton(onClick = { delete = { vm.deletePlan(p.id) } }) {
                                 Text(stringResource(R.string.ui_delete_alternative))
                             }
@@ -176,7 +181,7 @@ fun ScenarioDetailScreen(
             item {
                 Text(stringResource(R.string.personal_phrases_title), style = MaterialTheme.typography.titleLarge)
                 TextButton(
-                    onClick = { phrase = PersonalPhrase(scenarioId = scenarioId, text = "") }
+                    onClick = { dialogSession++; phraseId = 0L }
                 ) {
                     Text(stringResource(R.string.ui_add_phrase))
                 }
@@ -185,7 +190,7 @@ fun ScenarioDetailScreen(
                 item(key = "f-${p.id}") {
                     Section(p.text) {
                         Row {
-                            TextButton(onClick = { phrase = p }) { Text(stringResource(R.string.ui_edit_phrase)) }
+                            TextButton(onClick = { dialogSession++; phraseId = p.id }) { Text(stringResource(R.string.ui_edit_phrase)) }
                             TextButton(onClick = { delete = { vm.deletePhrase(p.id) } }) {
                                 Text(stringResource(R.string.ui_delete_phrase))
                             }
@@ -233,28 +238,53 @@ fun ScenarioDetailScreen(
         }
     }
     if (preparation)
-        PreparationDialog(state.preparation, { preparation = false }) {
+        PreparationDialog(state.preparation, "preparation-$dialogSession", { preparation = false }) {
             vm.savePreparation(it)
             preparation = false
         }
+    val situation =
+        when (val id = situationId) {
+            null -> null
+            0L -> PossibleSituation(scenarioId = scenarioId, description = "")
+            else -> state.situations.find { it.id == id }
+        }
     situation?.let { s ->
-        SituationDialog(s, { situation = null }) {
+        SituationDialog(s, "situation-$dialogSession-${s.id}", { situationId = null }) {
             if (s.id == 0L) vm.addSituation(it.description, it.likelihood)
             else vm.updateSituation(it)
-            situation = null
+            situationId = null
         }
     }
+    val plan =
+        when (val id = planId) {
+            null -> null
+            0L -> AlternativePlan(scenarioId = scenarioId, title = "", description = "")
+            else -> state.plans.find { it.id == id }
+        }
     plan?.let { p ->
-        PlanDialog(p, state.situations, { plan = null }) {
+        PlanDialog(p, state.situations, "plan-$dialogSession-${p.id}", { planId = null }) {
             if (p.id == 0L) vm.addPlan(it.title, it.description, it.possibleSituationId)
             else vm.updatePlan(it)
-            plan = null
+            planId = null
         }
     }
+    val phrase =
+        when (val id = phraseId) {
+            null -> null
+            0L -> PersonalPhrase(scenarioId = scenarioId, text = "")
+            else -> state.phrases.find { it.id == id }
+        }
     phrase?.let { p ->
-        TextEditDialog(stringResource(R.string.ui_personal_phrase), p.text, "", false, { phrase = null }) { text, _ ->
+        TextEditDialog(
+            stringResource(R.string.ui_personal_phrase),
+            p.text,
+            "",
+            false,
+            "phrase-$dialogSession-${p.id}",
+            { phraseId = null },
+        ) { text, _ ->
             if (p.id == 0L) vm.addPhrase(text) else vm.updatePhrase(p.copy(text = text))
-            phrase = null
+            phraseId = null
         }
     }
     delete?.let { action ->
@@ -293,11 +323,12 @@ fun TextEditDialog(
     initial: String,
     initialDescription: String,
     hasDescription: Boolean = true,
+    dialogKey: String = title,
     onDismiss: () -> Unit,
     onSave: (String, String) -> Unit,
 ) {
-    var text by rememberSaveable { mutableStateOf(initial) }
-    var description by rememberSaveable { mutableStateOf(initialDescription) }
+    var text by rememberSaveable(dialogKey) { mutableStateOf(initial) }
+    var description by rememberSaveable(dialogKey) { mutableStateOf(initialDescription) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -331,12 +362,18 @@ fun TextEditDialog(
 @Composable
 private fun PreparationDialog(
     original: ScenarioPreparation?,
+    dialogKey: String,
     onDismiss: () -> Unit,
     onSave: (ScenarioPreparation) -> Unit,
 ) {
-    var value by remember { mutableStateOf(original ?: ScenarioPreparation(scenarioId = 0)) }
-    var date by remember { mutableStateOf(formatDate(original?.scheduledAt)) }
-    var invalid by remember { mutableStateOf(false) }
+    val base = original ?: ScenarioPreparation(scenarioId = 0)
+    var location by rememberSaveable(dialogKey) { mutableStateOf(base.location) }
+    var whatToExpect by rememberSaveable(dialogKey) { mutableStateOf(base.whatToExpect) }
+    var whatToBring by rememberSaveable(dialogKey) { mutableStateOf(base.whatToBring) }
+    var importantInformation by rememberSaveable(dialogKey) { mutableStateOf(base.importantInformation) }
+    var personalNotes by rememberSaveable(dialogKey) { mutableStateOf(base.personalNotes) }
+    var date by rememberSaveable(dialogKey) { mutableStateOf(formatDate(original?.scheduledAt)) }
+    var invalid by rememberSaveable(dialogKey) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.preparation_title)) },
@@ -347,8 +384,8 @@ private fun PreparationDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedTextField(
-                        value.location,
-                        { value = value.copy(location = it) },
+                        location,
+                        { location = it },
                         label = { Text(stringResource(R.string.ui_location)) },
                     )
                     OutlinedTextField(
@@ -367,23 +404,23 @@ private fun PreparationDialog(
                             color = MaterialTheme.colorScheme.error,
                         )
                     OutlinedTextField(
-                        value.whatToExpect,
-                        { value = value.copy(whatToExpect = it) },
+                        whatToExpect,
+                        { whatToExpect = it },
                         label = { Text(stringResource(R.string.ui_what_to_expect)) },
                     )
                     OutlinedTextField(
-                        value.whatToBring,
-                        { value = value.copy(whatToBring = it) },
+                        whatToBring,
+                        { whatToBring = it },
                         label = { Text(stringResource(R.string.ui_what_to_bring)) },
                     )
                     OutlinedTextField(
-                        value.importantInformation,
-                        { value = value.copy(importantInformation = it) },
+                        importantInformation,
+                        { importantInformation = it },
                         label = { Text(stringResource(R.string.preparation_important_info_label)) },
                     )
                     OutlinedTextField(
-                        value.personalNotes,
-                        { value = value.copy(personalNotes = it) },
+                        personalNotes,
+                        { personalNotes = it },
                         label = { Text(stringResource(R.string.ui_notes)) },
                     )
                 }
@@ -393,7 +430,16 @@ private fun PreparationDialog(
             TextButton(
                 onClick = {
                     try {
-                        onSave(value.copy(scheduledAt = parseDate(date)))
+                        onSave(
+                            base.copy(
+                                location = location,
+                                scheduledAt = parseDate(date),
+                                whatToExpect = whatToExpect,
+                                whatToBring = whatToBring,
+                                importantInformation = importantInformation,
+                                personalNotes = personalNotes,
+                            )
+                        )
                     } catch (_: Exception) {
                         invalid = true
                     }
@@ -409,18 +455,21 @@ private fun PreparationDialog(
 @Composable
 private fun SituationDialog(
     original: PossibleSituation,
+    dialogKey: String,
     onDismiss: () -> Unit,
     onSave: (PossibleSituation) -> Unit,
 ) {
-    var value by remember { mutableStateOf(original) }
+    var description by rememberSaveable(dialogKey) { mutableStateOf(original.description) }
+    var likelihoodName by rememberSaveable(dialogKey) { mutableStateOf(original.likelihood?.name) }
+    val likelihood = likelihoodName?.let { SituationLikelihood.valueOf(it) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ui_possible_situation)) },
         text = {
             Column {
                 OutlinedTextField(
-                    value.description,
-                    { value = value.copy(description = it) },
+                    description,
+                    { description = it },
                     label = { Text(stringResource(R.string.field_description_label)) },
                 )
                 listOf<SituationLikelihood?>(
@@ -430,8 +479,8 @@ private fun SituationDialog(
                     )
                     .forEach { option ->
                         FilterChip(
-                            selected = value.likelihood == option,
-                            onClick = { value = value.copy(likelihood = option) },
+                            selected = likelihood == option,
+                            onClick = { likelihoodName = option?.name },
                             label = {
                                 Text(
                                     when (option) {
@@ -446,7 +495,10 @@ private fun SituationDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = value.description.isNotBlank(), onClick = { onSave(value) }) {
+            TextButton(
+                enabled = description.isNotBlank(),
+                onClick = { onSave(original.copy(description = description, likelihood = likelihood)) },
+            ) {
                 Text(stringResource(R.string.button_save))
             }
         },
@@ -458,10 +510,13 @@ private fun SituationDialog(
 private fun PlanDialog(
     original: AlternativePlan,
     situations: List<PossibleSituation>,
+    dialogKey: String,
     onDismiss: () -> Unit,
     onSave: (AlternativePlan) -> Unit,
 ) {
-    var value by remember { mutableStateOf(original) }
+    var title by rememberSaveable(dialogKey) { mutableStateOf(original.title) }
+    var description by rememberSaveable(dialogKey) { mutableStateOf(original.description) }
+    var possibleSituationId by rememberSaveable(dialogKey) { mutableStateOf(original.possibleSituationId) }
     var expanded by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -469,19 +524,19 @@ private fun PlanDialog(
         text = {
             Column {
                 OutlinedTextField(
-                    value.title,
-                    { value = value.copy(title = it) },
+                    title,
+                    { title = it },
                     label = { Text(stringResource(R.string.field_title_label)) },
                 )
                 OutlinedTextField(
-                    value.description,
-                    { value = value.copy(description = it) },
+                    description,
+                    { description = it },
                     label = { Text(stringResource(R.string.field_description_label)) },
                 )
                 Box {
                     TextButton(onClick = { expanded = true }) {
                         Text(
-                            situations.find { it.id == value.possibleSituationId }?.description
+                            situations.find { it.id == possibleSituationId }?.description
                                 ?: stringResource(R.string.ui_no_related_situation)
                         )
                     }
@@ -489,7 +544,7 @@ private fun PlanDialog(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.ui_no_related_situation)) },
                             onClick = {
-                                value = value.copy(possibleSituationId = null)
+                                possibleSituationId = null
                                 expanded = false
                             },
                         )
@@ -497,7 +552,7 @@ private fun PlanDialog(
                             DropdownMenuItem(
                                 text = { Text(s.description) },
                                 onClick = {
-                                    value = value.copy(possibleSituationId = s.id)
+                                    possibleSituationId = s.id
                                     expanded = false
                                 },
                             )
@@ -507,7 +562,18 @@ private fun PlanDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = value.title.isNotBlank(), onClick = { onSave(value) }) {
+            TextButton(
+                enabled = title.isNotBlank(),
+                onClick = {
+                    onSave(
+                        original.copy(
+                            title = title,
+                            description = description,
+                            possibleSituationId = possibleSituationId,
+                        )
+                    )
+                },
+            ) {
                 Text(stringResource(R.string.button_save))
             }
         },

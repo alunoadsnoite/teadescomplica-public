@@ -1,0 +1,1 @@
+Fixed recording a second experience overwriting the first, and scenario dialogs (preparation, situation, alternative, phrase) now stay open with their text when the screen turns or the theme changes.

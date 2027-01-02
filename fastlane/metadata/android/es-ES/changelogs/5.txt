@@ -1,0 +1,1 @@
+El texto escrito ya no se pierde al girar la pantalla o cambiar de tema, y la opción Reducir movimiento salió de los ajustes.

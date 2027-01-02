@@ -48,7 +48,13 @@ fun ExperienceRecordScreen(
                 Text(if (experienceId == null) stringResource(R.string.experience_record_title) else stringResource(R.string.experience_edit_title))
             },
             navigationIcon = {
-                TextButton(enabled = !state.isSaving, onClick = onCancelClick) { Text(stringResource(R.string.button_cancel)) }
+                TextButton(
+                    enabled = !state.isSaving,
+                    onClick = {
+                        vm.resetForm()
+                        onCancelClick()
+                    },
+                ) { Text(stringResource(R.string.button_cancel)) }
             },
         )
         LazyColumn(

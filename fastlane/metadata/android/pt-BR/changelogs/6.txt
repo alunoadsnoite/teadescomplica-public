@@ -1,0 +1,1 @@
+Corrigido registrar uma segunda experiência sobrescrevendo a primeira, e os diálogos de cenário (preparação, situação, alternativa, frase) agora ficam abertos com o texto ao girar a tela ou trocar de tema.
